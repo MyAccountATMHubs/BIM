@@ -272,6 +272,11 @@
         .map-note { position:absolute; z-index:1000; inset-inline:10px; bottom:34px; padding:.55rem .75rem; border-radius:10px; background:var(--card); border:1px solid var(--line); color:var(--text); font-size:12.5px; line-height:1.5; text-align:center; }
         #map { background:#232224; }
         #gov-modal > div, #bank-modal > div { background:var(--card); border-color:var(--line); }
+        /* gov / bank sheets: header stays fixed, the list scrolls up/down, and the sheet sits above the floating tab bar (z-index 1300) */
+        #gov-modal, #bank-modal { z-index:1400; overscroll-behavior:contain; touch-action:pan-y; }
+        #gov-modal > div, #bank-modal > div { display:flex; flex-direction:column; max-height:min(78vh, calc(100dvh - env(safe-area-inset-top) - 24px)); overflow:hidden; padding-bottom:0 !important; }
+        #gov-modal > div > :first-child, #bank-modal > div > :first-child { flex:0 0 auto; }
+        #gov-list, #bank-list { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; touch-action:pan-y; padding-bottom:calc(1.5rem + env(safe-area-inset-bottom)); }
         .leaflet-popup-content-wrapper, .leaflet-popup-tip { background:var(--card); color:var(--text); }
         .leaflet-popup-content { font-size:13px; line-height:1.6; margin:12px 14px; } .leaflet-popup-content a { color:var(--brand-text); font-weight:600; }
         /* ATM hubs on the map (clean isometric kiosk: one bay per ATM) */
@@ -2109,6 +2114,29 @@ el.addEventListener('click',function(){var now=Date.now();n=(now-t<1500)?n+1:1;t
 /* no zoom: iOS ignores user-scalable on some versions, so block pinch gestures too */
 ['gesturestart','gesturechange','gestureend'].forEach(function (ev) { document.addEventListener(ev, function (e) { e.preventDefault(); }, { passive: false }); });
 if (!window.__IOS) document.addEventListener('touchmove', function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+/* gov / bank sheets: only the name list scrolls. Touch or wheel anywhere else, or past the list's top/bottom, is cancelled so the page behind never moves. */
+(function () {
+  ['gov', 'bank'].forEach(function (k) {
+    var modal = document.getElementById(k + '-modal'), list = document.getElementById(k + '-list');
+    if (!modal || !list) return;
+    function blocked(target, dir) { /* dir > 0: content moves down (finger down / wheel up), dir < 0: content moves up */
+      if (!list.contains(target)) return true;
+      if (list.scrollHeight <= list.clientHeight + 1) return true;
+      var atTop = list.scrollTop <= 0, atBottom = list.scrollTop + list.clientHeight >= list.scrollHeight - 1;
+      return (dir > 0 && atTop) || (dir < 0 && atBottom);
+    }
+    var lastY = 0;
+    modal.addEventListener('touchstart', function (e) { if (e.touches.length === 1) lastY = e.touches[0].clientY; }, { passive: true });
+    modal.addEventListener('touchmove', function (e) {
+      if (e.touches.length !== 1) return;
+      var y = e.touches[0].clientY, dy = y - lastY; lastY = y;
+      if (e.cancelable && blocked(e.target, dy)) e.preventDefault();
+    }, { passive: false });
+    modal.addEventListener('wheel', function (e) {
+      if (e.cancelable && blocked(e.target, -e.deltaY)) e.preventDefault();
+    }, { passive: false });
+  });
+})();
 /* no sideways drag: the page must never slide left/right (rubber-band). Map and form fields keep their own gestures. */
 (function () {
   var sx = 0, sy = 0, axis = '', free = false;
