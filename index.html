@@ -2324,12 +2324,26 @@ function showOnMap(id){setView('map',id)}
         function ibInstall() { installApp(); }
         if (window.__IOS && !isStandalone()) { ibShow(); }
         const IOS_TXT = {
-            ku: { t: 'زیادکردن بۆ شاشەی سەرەکی', s1: 'دوگمەی هاوبەشکردن (Share) دابگرە، ئەو چوارگۆشەیەی تیرێکی تێدایە.', s2: 'بۆ خوارەوە بڕۆ و «Add to Home Screen» هەڵبژێرە.', s3: '«Add» دابگرە، ئایکۆنی ئەپەکە دەکەوێتە سەر شاشەکەت.', go: 'کردنەوەی لیستی Share', n: 'ئەگەر Safari بەکارنایەیت، ئەپەکە لە Safari بکەرەوە.', c: 'داخستن' },
-            bd: { t: 'زێدەکرن بۆ سکرینا سەرەکی', s1: 'دوگمەیا هەڤپشکرنێ (Share) بگۆشە، ئەو چارگۆشا تیرەک تێدایە.', s2: 'بۆ خوارێ بچە و «Add to Home Screen» هەلبژێرە.', s3: '«Add» بگۆشە، ئایکۆنا ئەپێ دێ کەڤیتە سەر سکرینا تە.', go: 'ڤەکرنا لیستا Share', n: 'ئەگەر Safari بکار ناهینی، ئەپێ د Safari دا ڤەکە.', c: 'گرتن' },
-            ar: { t: 'إضافة إلى الشاشة الرئيسية', s1: 'اضغط زر المشاركة (Share)، وهو المربع الذي فيه سهم.', s2: 'مرّر للأسفل واختر «Add to Home Screen» (إضافة إلى الشاشة الرئيسية).', s3: 'اضغط «Add» (إضافة) وسيظهر رمز التطبيق على شاشتك.', go: 'فتح قائمة المشاركة', n: 'إن لم تكن تستخدم Safari فافتح التطبيق في Safari.', c: 'إغلاق' },
-            en: { t: 'Add to Home Screen', s1: 'Tap the Share button, the square with an arrow.', s2: 'Scroll down and choose “Add to Home Screen”.', s3: 'Tap “Add” and the app icon appears on your Home Screen.', go: 'Open Share menu', n: 'Not using Safari? Open this app in Safari first.', c: 'Close' }
+            ku: { t: 'زیادکردن بۆ شاشەی سەرەکی', s1: 'دوگمەی هاوبەشکردن (Share) دابگرە، ئەو چوارگۆشەیەی تیرێکی تێدایە.', s2: 'بۆ خوارەوە بڕۆ و «Add to Home Screen» هەڵبژێرە.', s3: '«Add» دابگرە، ئایکۆنی ئەپەکە دەکەوێتە سەر شاشەکەت.', go: 'کردنەوەی لیستی Share', n: 'ئەگەر Safari بەکارنایەیت، ئەپەکە لە Safari بکەرەوە.', c: 'داخستن', h: 'لە لیستەکە «Add to Home Screen» هەڵبژێرە' },
+            bd: { t: 'زێدەکرن بۆ سکرینا سەرەکی', s1: 'دوگمەیا هەڤپشکرنێ (Share) بگۆشە، ئەو چارگۆشا تیرەک تێدایە.', s2: 'بۆ خوارێ بچە و «Add to Home Screen» هەلبژێرە.', s3: '«Add» بگۆشە، ئایکۆنا ئەپێ دێ کەڤیتە سەر سکرینا تە.', go: 'ڤەکرنا لیستا Share', n: 'ئەگەر Safari بکار ناهینی، ئەپێ د Safari دا ڤەکە.', c: 'گرتن', h: 'ل لیستێ «Add to Home Screen» هەلبژێرە' },
+            ar: { t: 'إضافة إلى الشاشة الرئيسية', s1: 'اضغط زر المشاركة (Share)، وهو المربع الذي فيه سهم.', s2: 'مرّر للأسفل واختر «Add to Home Screen» (إضافة إلى الشاشة الرئيسية).', s3: 'اضغط «Add» (إضافة) وسيظهر رمز التطبيق على شاشتك.', go: 'فتح قائمة المشاركة', n: 'إن لم تكن تستخدم Safari فافتح التطبيق في Safari.', c: 'إغلاق', h: 'اختر «Add to Home Screen» من القائمة' },
+            en: { t: 'Add to Home Screen', s1: 'Tap the Share button, the square with an arrow.', s2: 'Scroll down and choose “Add to Home Screen”.', s3: 'Tap “Add” and the app icon appears on your Home Screen.', go: 'Open Share menu', n: 'Not using Safari? Open this app in Safari first.', c: 'Close', h: 'Choose “Add to Home Screen” from the list' }
         };
+        function iosHint(on) {
+            let h = document.getElementById('ios-hint');
+            if (!on) { if (h) h.remove(); return; }
+            if (!h) { h = document.createElement('div'); h.id = 'ios-hint'; h.style.cssText = 'position:fixed;top:max(.8rem,env(safe-area-inset-top));left:0;right:0;margin-inline:auto;width:max-content;max-width:calc(100% - 2rem);z-index:3000;background:var(--brand);color:#fff;padding:.65rem 1rem;border-radius:999px;font-size:14px;font-weight:700;text-align:center;box-shadow:0 8px 28px rgba(0,0,0,.3);pointer-events:none'; document.body.appendChild(h); }
+            h.dir = isRtl() ? 'rtl' : 'ltr'; h.textContent = (IOS_TXT[currentLang] || IOS_TXT.en).h;
+        }
+        // iOS cannot open "Add to Home Screen" itself, so open the Share sheet directly (it lists that action); the written guide is only the fallback
         function iosInstall() {
+            if (!navigator.share) return iosGuide();
+            iosHint(true);
+            const done = () => iosHint(false);
+            setTimeout(done, 20000);
+            navigator.share({ title: document.title, url: location.href }).then(done, e => { done(); if (!e || e.name !== 'AbortError') iosGuide(); });
+        }
+        function iosGuide() {
             const x = IOS_TXT[currentLang] || IOS_TXT.en;
             let d = document.getElementById('ios-install');
             if (!d) {
