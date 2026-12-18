@@ -420,7 +420,16 @@ window.byKu=(a,b)=>{const k=['RT','IIB','TBI','BOB','BBAC','IDB','CIB','NBI'],r=
 </script>
 </head><body>
 <div id="splash" role="img" aria-label="MyAccount"><img data-logo alt="" width="118" height="160"><b dir="ltr">MyAccount</b><i></i></div>
-<script>(function(){var s=document.getElementById('splash'),b=document.body,skip=0;try{skip=sessionStorage.getItem('noSplash');sessionStorage.removeItem('noSplash')}catch(e){}
+<script>(function(){var s=document.getElementById('splash'),b=document.body,skip=0,K='splashAt',GAP=30*60*1000;
+try{skip=sessionStorage.getItem('noSplash');sessionStorage.removeItem('noSplash')}catch(e){}
+/* reload / back-forward restore: never show the splash again */
+if(!skip){try{var nv=performance.getEntriesByType('navigation')[0];if(nv&&(nv.type==='reload'||nv.type==='back_forward'))skip=1}catch(e){}}
+/* Android restores a minimized app by reloading it: show the splash only if the app was not used in the last 30 min */
+if(!skip){try{var last=+localStorage.getItem(K)||0;if(Date.now()-last<GAP)skip=1}catch(e){}}
+var mark=function(){try{localStorage.setItem(K,String(Date.now()))}catch(e){}};
+document.addEventListener('visibilitychange',function(){if(document.hidden)mark()});
+addEventListener('pagehide',mark);
+mark();
 if(skip){s.remove();return}
 b.classList.add('splashing');
 setTimeout(function(){s.classList.add('out');b.classList.remove('splashing');setTimeout(function(){s.remove()},700)},3000)})();</script>
