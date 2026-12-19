@@ -1769,6 +1769,10 @@ window.addEventListener('scroll',()=>{$('to-top').hidden=scrollY<650},{passive:t
                          : { enableHighAccuracy: false, timeout: 15000, maximumAge: 120000 });
             }
             startWatch(false);
+            // Safety net: on some Android browsers/WebViews the location request never calls back
+            // (no fix, no error), which left the button stuck on "Waiting...". Give up after a while
+            // so the button resets and the user sees what to check.
+            setTimeout(() => fail(3), 45000);
         }
 
         // if the browser/phone location permission is switched off while the app is open
