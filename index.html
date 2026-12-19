@@ -1687,7 +1687,7 @@ document.addEventListener('keydown',e=>{
 });
 window.addEventListener('scroll',()=>{$('to-top').hidden=scrollY<650},{passive:true});
 
-        let gpsWatchId = null, gpsWatchId2 = null, gpsHintT = 0, gpsDeadlineT = 0, gpsGiveUpT = 0, userAcc = null, lastFixAt = 0, approxShown = false, pendingCenter = false;
+        let gpsWatchId = null, gpsWatchId2 = null, gpsHintT = 0, gpsDeadlineT = 0, userAcc = null, lastFixAt = 0, approxShown = false, pendingCenter = false;
         const APPROX_MSG = {
             en: (km) => `Approximate location (no GPS on this device, ±${km} km). Use a phone for exact results.`,
             ar: (km) => `الموقع تقريبي (لا يوجد GPS في هذا الجهاز، ±${km} كم). استخدم الهاتف لنتائج دقيقة.`,
@@ -1695,7 +1695,7 @@ window.addEventListener('scroll',()=>{$('to-top').hidden=scrollY<650},{passive:t
             bd: (km) => `جهێ نێزیکە (ئەڤ ئامێرە GPS نینە، ±${km} کم). بۆ ئەنجامێ ورد مۆبایلێ بکاربینە.`
         };
         function stopGpsWatch() {
-            clearTimeout(gpsHintT); clearTimeout(gpsDeadlineT); clearTimeout(gpsGiveUpT);
+            clearTimeout(gpsHintT); clearTimeout(gpsDeadlineT);
             for (const id of [gpsWatchId, gpsWatchId2]) { if (id !== null) { try { navigator.geolocation.clearWatch(id); } catch (e) {} } }
             gpsWatchId = null; gpsWatchId2 = null;
         }
@@ -1768,7 +1768,7 @@ window.addEventListener('scroll',()=>{$('to-top').hidden=scrollY<650},{passive:t
                 userLat = c.latitude; userLon = c.longitude; userAcc = acc; lastFixAt = now;
                 if (first) {
                     first = false; isSortedByNearest = true; rLat = userLat; rLon = userLon;
-                    clearTimeout(gpsHintT); clearTimeout(gpsDeadlineT); clearTimeout(gpsGiveUpT);
+                    clearTimeout(gpsHintT); clearTimeout(gpsDeadlineT);
                     // first fix is in: the quick watch is not needed any more, the precise one keeps going
                     if (gpsWatchId2 !== null) { try { navigator.geolocation.clearWatch(gpsWatchId2); } catch (e) {} gpsWatchId2 = null; }
                     updateGpsUI(); updateSortUI(); filterHubs();
@@ -1792,7 +1792,7 @@ window.addEventListener('scroll',()=>{$('to-top').hidden=scrollY<650},{passive:t
                 const code = err && err.code;
                 if (code === 1) { // permission denied, or Location switched off on the phone
                     const wasOnline = userLat !== null;
-                    pendingCenter = false; gpsOffline(); if (!wasOnline) { gpsMessage(m.denied); gpsRetryOnReturn = true; }
+                    pendingCenter = false; gpsOffline(); if (!wasOnline) gpsMessage(m.denied);
                     return;
                 }
                 if (userLat !== null) return;                    // keep the last known position
@@ -1811,9 +1811,8 @@ window.addEventListener('scroll',()=>{$('to-top').hidden=scrollY<650},{passive:t
             // still nothing after a while: tell the user what to do while we keep waiting
             gpsHintT = setTimeout(() => { if (session === gpsSession && userLat === null) gpsMessage(IN_APP_BROWSER ? m.inapp : m.wait); }, 12000);
             // Safety net: on some Android browsers/WebViews the request never calls back (no fix, no error).
-            // Give up only after 3 minutes (a cold GPS start can take well over 90 s), so the button resets
-            // and the user sees what to check. Before that the watches keep running and a late fix still works.
-            gpsGiveUpT = setTimeout(() => giveUp(3), 180000);
+            // Give up after a while so the button resets and the user sees what to check.
+            gpsDeadlineT = setTimeout(() => giveUp(3), 90000);
         }
 
         // if the browser/phone location permission is switched off while the app is open
@@ -2190,28 +2189,10 @@ const banks=byRoom(h).map(code=>'<div class="bank-name'+(selectedBank===code?' m
  </article>`;
 }
 let previously='', shown=0, moreObserver;
-// returns false when the cards on screen do not match the list (then the caller rebuilds everything)
-function refreshDistances(list){
- const arts=document.getElementById('hubs-container').querySelectorAll('article[data-unit]');
- if(!arts.length||arts.length>list.length)return false;
- for(let i=0;i<arts.length;i++){
-   const h=list[i];
-   if(String(arts[i].dataset.unit)!==String(h.id))return false;
-   if((h.dist!=null)!==!!arts[i].querySelector('.distance'))return false;
- }
- const km=T().km;
- arts.forEach((a,i)=>{const d=a.querySelector('.distance');if(d&&list[i].dist!=null)d.textContent=list[i].dist.toFixed(1)+' '+km});
- return true;
-}
 function renderHubs(list){
  const w=W(),t=T(),box=$('hubs-container'), count=updateSaved();
  $('results-meta').textContent=list.length+' '+(list.length===1&&currentLang==='en'?'hub':w.hubs);
  updNet();
- // same hubs in the same order (typical when the phone moves a little): only the distance labels change,
- // so the cards, their images and the lazy loader are kept instead of rebuilding the whole list
- if(list.length&&list.map(h=>h.id).join(',')===previously&&refreshDistances(list)){
-   lastList=list; if(viewMode==='map')setView('map'); return;
- }
  lastList=list;
  if(moreObserver)moreObserver.disconnect();
  const signature=list.map(h=>h.id).join(',');
@@ -2226,13 +2207,12 @@ function renderHubs(list){
  const size=24;
  const initial=Math.max(shown,size);
  box.replaceChildren(); shown=0;
- // read lastList (not the captured list) so the lazy loader always shows the current distances
  const more=n=>{
-   const batch=lastList.slice(shown,shown+n);
+   const batch=list.slice(shown,shown+n);
    shown+=batch.length;
    box.insertAdjacentHTML('beforeend',batch.map(card).join(''));
-   if(shown>=lastList.length)return;
-   if(!window.IntersectionObserver)return more(lastList.length);
+   if(shown>=list.length)return;
+   if(!window.IntersectionObserver)return more(list.length);
    moreObserver=new IntersectionObserver((entries,observer)=>{
      if(entries[0].isIntersecting&&observer===moreObserver){observer.disconnect();more(size)}
    },{rootMargin:'680px'});
