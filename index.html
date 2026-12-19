@@ -1705,13 +1705,25 @@ window.addEventListener('scroll',()=>{$('to-top').hidden=scrollY<650},{passive:t
             updateGpsUI(); updateSortUI(); filterHubs();
         }
 
+        const GPS_MSG = {
+            en: { off: 'Location (GPS) is turned off on your phone. Turn it on in your phone settings, then try again.', slow: "Couldn't get your location. Make sure GPS is on, then try again." },
+            ar: { off: 'خدمة الموقع (GPS) متوقفة في هاتفك. فعّلها من إعدادات الهاتف ثم حاول مرة أخرى.', slow: 'تعذّر تحديد موقعك. تأكد من تشغيل GPS ثم حاول مرة أخرى.' },
+            ku: { off: 'شوێن (GPS) لە مۆبایلەکەتدا کوژاوەتەوە. لە ڕێکخستنەکانی مۆبایلەکەت بیکەرەوە، پاشان دووبارە هەوڵ بدەوە.', slow: 'نەتوانرا شوێنەکەت بدۆزرێتەوە. دڵنیابەرەوە GPS کراوەیە، پاشان دووبارە هەوڵ بدەوە.' },
+            bd: { off: 'شوێن (GPS) د مۆبایلا تەدا هاتیە ڤەکوشتن. ژ ڕێکخستنێن مۆبایلێ ڤەکە، پاشی دووبارە هەوڵ بدە.', slow: 'نەشیا جهێ تە بدۆزیت. دڵنیابە GPS ڤەکرییە، پاشی دووبارە هەوڵ بدە.' }
+        };
+        let gpsRetryOnReturn = false;
+        // user switched GPS on in the phone settings and came back to the app: try again by itself
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && gpsRetryOnReturn && userLat === null && gpsWatchId === null) { gpsRetryOnReturn = false; requestGPS(); }
+        });
+
         function requestGPS() {
             if (!navigator.geolocation) { gpsMessage(T().browserNoGps); return; }
-            stopGpsWatch();
+            stopGpsWatch(); gpsRetryOnReturn = false;
             const session = ++gpsSession; updateGpsUI('connecting');
             // Phones: fast network fix first, then precise GPS. Laptops have no GPS chip, they only get a
-            // Wi-Fi/IP based fix, so we keep the best fix, show its accuracy, and retry before giving up.
-            let first = true, rLat = null, rLon = null, stage = 0, retried = false, retryPending = false;
+            // Wi-Fi/IP based fix, so we keep the best fix and show its accuracy.
+            let first = true, rLat = null, rLon = null, stage = 0;
             const onPos = (pos) => {
                 if (session !== gpsSession) return;
                 const c = pos.coords, acc = c.accuracy || 99999, now = Date.now();
@@ -1730,33 +1742,31 @@ window.addEventListener('scroll',()=>{$('to-top').hidden=scrollY<650},{passive:t
                 refreshUserMarker();
                 if (pendingCenter && map) { pendingCenter = false; centerOnUser(); }
             };
-            const fail = () => {
+            // give up with a message that says what is really wrong (permission / GPS switched off / no signal)
+            const fail = (code) => {
                 if (session !== gpsSession || userLat !== null) return;
-                gpsOffline(); gpsMessage(T().gpsErrorAlert);
+                pendingCenter = false; gpsOffline();
+                const m = GPS_MSG[currentLang] || GPS_MSG.en;
+                if (code === 2) { gpsRetryOnReturn = true; gpsMessage(m.off); }
+                else gpsMessage(m.slow);
             };
             const onErr = (err) => {
                 if (session !== gpsSession) return;
-                if (err && err.code === 1) { // permission denied
+                const code = err && err.code;
+                if (code === 1) { // permission denied
                     const wasOnline = userLat !== null;
-                    gpsOffline(); if (!wasOnline) gpsMessage(T().gpsErrorAlert);
+                    pendingCenter = false; gpsOffline(); if (!wasOnline) gpsMessage(T().gpsErrorAlert);
                     return;
                 }
                 if (userLat !== null) return;                            // keep the last known position
-                if (stage === 0) { stage = 1; startWatch(true); return; } // network fix failed: try precise GPS
-                if (retryPending) return;
-                if (!retried) {                                          // last chance: slow, cached network fix
-                    retried = true; retryPending = true;
-                    navigator.geolocation.getCurrentPosition(onPos, () => { retryPending = false; fail(); },
-                        { enableHighAccuracy: false, timeout: 60000, maximumAge: 600000 });
-                    return;
-                }
-                fail();
+                if (stage === 0) { stage = 1; startWatch(true); return; } // network fix failed: try precise GPS once
+                fail(code);
             };
             function startWatch(high) {
                 if (gpsWatchId !== null) { try { navigator.geolocation.clearWatch(gpsWatchId); } catch (e) {} gpsWatchId = null; }
                 gpsWatchId = navigator.geolocation.watchPosition(onPos, onErr,
-                    high ? { enableHighAccuracy: true, timeout: 60000, maximumAge: 10000 }
-                         : { enableHighAccuracy: false, timeout: 20000, maximumAge: 120000 });
+                    high ? { enableHighAccuracy: true, timeout: 30000, maximumAge: 10000 }
+                         : { enableHighAccuracy: false, timeout: 15000, maximumAge: 120000 });
             }
             startWatch(false);
         }
