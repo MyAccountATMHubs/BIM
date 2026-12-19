@@ -1687,7 +1687,7 @@ document.addEventListener('keydown',e=>{
 });
 window.addEventListener('scroll',()=>{$('to-top').hidden=scrollY<650},{passive:true});
 
-        let gpsWatchId = null, userAcc = null, lastFixAt = 0, approxShown = false, pendingCenter = false;
+        let gpsWatchId = null, gpsWatchId2 = null, gpsHintT = 0, gpsDeadlineT = 0, userAcc = null, lastFixAt = 0, approxShown = false, pendingCenter = false;
         const APPROX_MSG = {
             en: (km) => `Approximate location (no GPS on this device, ±${km} km). Use a phone for exact results.`,
             ar: (km) => `الموقع تقريبي (لا يوجد GPS في هذا الجهاز، ±${km} كم). استخدم الهاتف لنتائج دقيقة.`,
@@ -1695,7 +1695,9 @@ window.addEventListener('scroll',()=>{$('to-top').hidden=scrollY<650},{passive:t
             bd: (km) => `جهێ نێزیکە (ئەڤ ئامێرە GPS نینە، ±${km} کم). بۆ ئەنجامێ ورد مۆبایلێ بکاربینە.`
         };
         function stopGpsWatch() {
-            if (gpsWatchId !== null) { try { navigator.geolocation.clearWatch(gpsWatchId); } catch (e) {} gpsWatchId = null; }
+            clearTimeout(gpsHintT); clearTimeout(gpsDeadlineT);
+            for (const id of [gpsWatchId, gpsWatchId2]) { if (id !== null) { try { navigator.geolocation.clearWatch(id); } catch (e) {} } }
+            gpsWatchId = null; gpsWatchId2 = null;
         }
         // GPS went offline (turned off / permission removed): drop the position and the highlight
         function gpsOffline() {
@@ -1706,11 +1708,41 @@ window.addEventListener('scroll',()=>{$('to-top').hidden=scrollY<650},{passive:t
         }
 
         const GPS_MSG = {
-            en: { off: 'Location (GPS) is turned off on your phone. Turn it on in your phone settings, then try again.', slow: "Couldn't get your location. Make sure GPS is on, then try again." },
-            ar: { off: 'خدمة الموقع (GPS) متوقفة في هاتفك. فعّلها من إعدادات الهاتف ثم حاول مرة أخرى.', slow: 'تعذّر تحديد موقعك. تأكد من تشغيل GPS ثم حاول مرة أخرى.' },
-            ku: { off: 'شوێن (GPS) لە مۆبایلەکەتدا کوژاوەتەوە. لە ڕێکخستنەکانی مۆبایلەکەت بیکەرەوە، پاشان دووبارە هەوڵ بدەوە.', slow: 'نەتوانرا شوێنەکەت بدۆزرێتەوە. دڵنیابەرەوە GPS کراوەیە، پاشان دووبارە هەوڵ بدەوە.' },
-            bd: { off: 'شوێن (GPS) د مۆبایلا تەدا هاتیە ڤەکوشتن. ژ ڕێکخستنێن مۆبایلێ ڤەکە، پاشی دووبارە هەوڵ بدە.', slow: 'نەشیا جهێ تە بدۆزیت. دڵنیابە GPS ڤەکرییە، پاشی دووبارە هەوڵ بدە.' }
+            en: {
+                off: 'Location (GPS) is turned off on your phone. Turn it on in your phone settings, then try again.',
+                slow: "Couldn't get your location. Make sure Location is on, go outside or near a window, and open this page in Chrome. Then try again.",
+                wait: 'Looking for a GPS signal... the first fix can take up to a minute. Stay outside or near a window.',
+                inapp: 'This page looks like it is open inside another app (Telegram, Facebook, Instagram...) which blocks GPS. Open it in Chrome, then try again.',
+                denied: 'Location is off or blocked. Turn on Location on your phone and allow it for this site in Chrome (Settings → Site settings → Location), then try again.',
+                https: 'Location only works on secure (https) pages.'
+            },
+            ar: {
+                off: 'خدمة الموقع (GPS) متوقفة في هاتفك. فعّلها من إعدادات الهاتف ثم حاول مرة أخرى.',
+                slow: 'تعذّر تحديد موقعك. تأكد من تشغيل الموقع، اخرج للخارج أو اقترب من نافذة، وافتح هذه الصفحة في Chrome ثم حاول مرة أخرى.',
+                wait: 'جارٍ البحث عن إشارة GPS... قد يستغرق التحديد الأول حتى دقيقة. ابقَ في الخارج أو قرب نافذة.',
+                inapp: 'يبدو أن الصفحة مفتوحة داخل تطبيق آخر (تيليجرام، فيسبوك، إنستغرام...) وهذا يمنع GPS. افتحها في Chrome ثم حاول مرة أخرى.',
+                denied: 'الموقع متوقف أو محظور. فعّل الموقع في هاتفك واسمح به لهذا الموقع في Chrome (Settings ← Site settings ← Location) ثم حاول مرة أخرى.',
+                https: 'خدمة الموقع تعمل فقط في الصفحات الآمنة (https).'
+            },
+            ku: {
+                off: 'شوێن (GPS) لە مۆبایلەکەتدا کوژاوەتەوە. لە ڕێکخستنەکانی مۆبایلەکەت بیکەرەوە، پاشان دووبارە هەوڵ بدەوە.',
+                slow: 'نەتوانرا شوێنەکەت بدۆزرێتەوە. دڵنیابەرەوە شوێن (Location) کراوەیە، بچۆ دەرەوە یان لە تەنیشت پەنجەرە بوەستە، ئەم پەڕەیە لە Chrome بکەرەوە، پاشان دووبارە هەوڵ بدەوە.',
+                wait: 'گەڕان بەدوای سیگناڵی GPS... یەکەم دۆزینەوە لەوانەیە تا خولەکێک بخایەنێت. لە دەرەوە یان لە تەنیشت پەنجەرە بوەستە.',
+                inapp: 'وادیارە ئەم پەڕەیە لە ناو ئەپێکی تر کراوەتەوە (تێلێگرام، فەیسبووک، ئینستاگرام...) و GPS ڕێگر دەکات. لە Chrome بیکەرەوە، پاشان دووبارە هەوڵ بدەوە.',
+                denied: 'شوێن کوژاوەتەوە یان مۆڵەتی نەدراوە. لە مۆبایلەکەتدا Location بکەرەوە و لە Chrome مۆڵەتی بۆ ئەم ماڵپەڕە بدە (Settings ← Site settings ← Location)، پاشان دووبارە هەوڵ بدەوە.',
+                https: 'شوێن تەنها لە پەڕە پارێزراوەکان (https) کار دەکات.'
+            },
+            bd: {
+                off: 'شوێن (GPS) د مۆبایلا تەدا هاتیە ڤەکوشتن. ژ ڕێکخستنێن مۆبایلێ ڤەکە، پاشی دووبارە هەوڵ بدە.',
+                slow: 'نەشیا جهێ تە بدۆزیت. دڵنیابە شوێن (Location) ڤەکرییە، بچە دەرڤە یان نێزیک پەنجەرەکێ بە، ڤی لاپەڕی د Chrome دا ڤەکە، پاشی دووبارە هەوڵ بدە.',
+                wait: 'گەڕیان ل سیگنالا GPS... دیتنا یەکەم دشێت هەتا خولەکەکێ بخایەنیت. ل دەرڤە یان نێزیک پەنجەرەکێ بە.',
+                inapp: 'دیارە ڤی لاپەڕی د ناڤ ئەپەکێ دی دا (تێلێگرام، فەیسبووک، ئینستاگرام...) ڤەکرییە و GPS ڕێ ناهێلیت. د Chrome دا ڤەکە، پاشی دووبارە هەوڵ بدە.',
+                denied: 'شوێن هاتیە ڤەکوشتن یان ڕێپێدان نەهاتیە دان. د مۆبایلا خۆ دا Location ڤەکە و د Chrome دا ڕێپێدانێ بدە ڤی ماڵپەڕی (Settings ← Site settings ← Location)، پاشی دووبارە هەوڵ بدە.',
+                https: 'شوێن تەنێ د لاپەڕێن پارێزراو (https) دا کار دکەت.'
+            }
         };
+        // a page opened inside another app (Telegram, Facebook, Instagram...) often cannot use the phone's GPS at all
+        const IN_APP_BROWSER = /FBAN|FBAV|FB_IAB|Instagram|Snapchat|musical_ly|BytedanceWebview|TikTok|Viber|Line\/|MicroMessenger|; wv\)/i.test(navigator.userAgent);
         let gpsRetryOnReturn = false;
         // user switched GPS on in the phone settings and came back to the app: try again by itself
         document.addEventListener('visibilitychange', () => {
@@ -1719,11 +1751,15 @@ window.addEventListener('scroll',()=>{$('to-top').hidden=scrollY<650},{passive:t
 
         function requestGPS() {
             if (!navigator.geolocation) { gpsMessage(T().browserNoGps); return; }
+            const m = GPS_MSG[currentLang] || GPS_MSG.en;
+            if (window.isSecureContext === false) { gpsMessage(m.https); return; }
             stopGpsWatch(); gpsRetryOnReturn = false;
             const session = ++gpsSession; updateGpsUI('connecting');
-            // Phones: fast network fix first, then precise GPS. Laptops have no GPS chip, they only get a
-            // Wi-Fi/IP based fix, so we keep the best fix and show its accuracy.
-            let first = true, rLat = null, rLon = null, stage = 0;
+            // Two requests run at the same time: a quick network/Wi-Fi fix and a precise GPS fix. Whichever
+            // answers first is shown, then the precise one keeps refining it. Timeouts are NOT fatal: on many
+            // Android phones (no Google services, cold start, indoors) the first GPS fix takes a minute or more.
+            let first = true, rLat = null, rLon = null;
+            const errs = {};
             const onPos = (pos) => {
                 if (session !== gpsSession) return;
                 const c = pos.coords, acc = c.accuracy || 99999, now = Date.now();
@@ -1732,8 +1768,10 @@ window.addEventListener('scroll',()=>{$('to-top').hidden=scrollY<650},{passive:t
                 userLat = c.latitude; userLon = c.longitude; userAcc = acc; lastFixAt = now;
                 if (first) {
                     first = false; isSortedByNearest = true; rLat = userLat; rLon = userLon;
+                    clearTimeout(gpsHintT); clearTimeout(gpsDeadlineT);
+                    // first fix is in: the quick watch is not needed any more, the precise one keeps going
+                    if (gpsWatchId2 !== null) { try { navigator.geolocation.clearWatch(gpsWatchId2); } catch (e) {} gpsWatchId2 = null; }
                     updateGpsUI(); updateSortUI(); filterHubs();
-                    if (stage === 0) { stage = 1; startWatch(true); }
                 } else if (haversine(rLat, rLon, userLat, userLon) > 0.1) {
                     rLat = userLat; rLon = userLon; filterHubs();
                 }
@@ -1742,37 +1780,39 @@ window.addEventListener('scroll',()=>{$('to-top').hidden=scrollY<650},{passive:t
                 refreshUserMarker();
                 if (pendingCenter && map) { pendingCenter = false; centerOnUser(); }
             };
-            // give up with a message that says what is really wrong (permission / GPS switched off / no signal)
-            const fail = (code) => {
+            // give up with a message that says what is really wrong
+            const giveUp = (code) => {
                 if (session !== gpsSession || userLat !== null) return;
                 pendingCenter = false; gpsOffline();
-                const m = GPS_MSG[currentLang] || GPS_MSG.en;
                 if (code === 2) { gpsRetryOnReturn = true; gpsMessage(m.off); }
-                else gpsMessage(m.slow);
+                else gpsMessage(IN_APP_BROWSER ? m.inapp : m.slow);
             };
-            const onErr = (err) => {
+            const onErr = (which) => (err) => {
                 if (session !== gpsSession) return;
                 const code = err && err.code;
-                if (code === 1) { // permission denied
+                if (code === 1) { // permission denied, or Location switched off on the phone
                     const wasOnline = userLat !== null;
-                    pendingCenter = false; gpsOffline(); if (!wasOnline) gpsMessage(T().gpsErrorAlert);
+                    pendingCenter = false; gpsOffline(); if (!wasOnline) gpsMessage(m.denied);
                     return;
                 }
-                if (userLat !== null) return;                            // keep the last known position
-                if (stage === 0) { stage = 1; startWatch(true); return; } // network fix failed: try precise GPS once
-                fail(code);
+                if (userLat !== null) return;                    // keep the last known position
+                errs[which] = code;
+                // both requests say "position unavailable": Location is off on the phone, tell the user right away
+                if (errs.fast === 2 && errs.precise === 2) giveUp(2);
+                // a timeout (3) or a single failed request is not the end: keep waiting for the GPS fix
             };
-            function startWatch(high) {
-                if (gpsWatchId !== null) { try { navigator.geolocation.clearWatch(gpsWatchId); } catch (e) {} gpsWatchId = null; }
-                gpsWatchId = navigator.geolocation.watchPosition(onPos, onErr,
-                    high ? { enableHighAccuracy: true, timeout: 30000, maximumAge: 10000 }
-                         : { enableHighAccuracy: false, timeout: 15000, maximumAge: 120000 });
-            }
-            startWatch(false);
-            // Safety net: on some Android browsers/WebViews the location request never calls back
-            // (no fix, no error), which left the button stuck on "Waiting...". Give up after a while
-            // so the button resets and the user sees what to check.
-            setTimeout(() => fail(3), 45000);
+            const watch = (high, which) => navigator.geolocation.watchPosition(onPos, onErr(which),
+                high ? { enableHighAccuracy: true, timeout: 30000, maximumAge: 30000 }
+                     : { enableHighAccuracy: false, timeout: 15000, maximumAge: 120000 });
+            try {
+                gpsWatchId = watch(true, 'precise');
+                gpsWatchId2 = watch(false, 'fast');
+            } catch (e) { giveUp(3); return; }
+            // still nothing after a while: tell the user what to do while we keep waiting
+            gpsHintT = setTimeout(() => { if (session === gpsSession && userLat === null) gpsMessage(IN_APP_BROWSER ? m.inapp : m.wait); }, 12000);
+            // Safety net: on some Android browsers/WebViews the request never calls back (no fix, no error).
+            // Give up after a while so the button resets and the user sees what to check.
+            gpsDeadlineT = setTimeout(() => giveUp(3), 90000);
         }
 
         // if the browser/phone location permission is switched off while the app is open
