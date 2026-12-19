@@ -1707,15 +1707,54 @@ window.addEventListener('scroll',()=>{$('to-top').hidden=scrollY<650},{passive:t
             updateGpsUI(); updateSortUI(); filterHubs();
         }
 
+        // Clear, language-specific reasons instead of one generic message, so it is obvious WHY GPS fails
+        const GPS_MSG = {
+            ku: { insecure: 'GPS کارناکات چونکە ئەم لاپەڕەیە بە https:// نەکراوەتەوە. لینکەکە بە https:// بکەرەوە.',
+                  inapp: 'GPS لەم برۆزەری ناو بەرنامەکە (Viber / Telegram / Facebook / WhatsApp) کارناکات. لینکەکە لە Chrome بکەرەوە.',
+                  frame: 'GPS لەناو فریمدا کارناکات. لاپەڕەکە ڕاستەوخۆ لە Chrome بکەرەوە.',
+                  denied: 'مۆڵەتی شوێن ڕەتکراوەتەوە. لە Chrome: ئایکۆنی قوفڵ لە تەنیشت ناونیشانەکە ← Permissions ← Location ← Allow، پاشان دووبارە هەوڵبدەوە.',
+                  unavailable: 'شوێن بەردەست نییە. Location ی مۆبایلەکەت ڕووناک بکە (لە لیستی سەرەوەی ئەندروید یان Settings)، پاشان دووبارە هەوڵبدەوە.',
+                  timeout: 'کاتەکە تەواو بوو و شوێن نەدۆزرایەوە. Location ڕووناک بکە، بچۆ شوێنێکی کراوە و دووبارە هەوڵبدەوە.',
+                  waiting: 'هێشتا شوێن نەدۆزراوەتەوە... دڵنیابە Location ی مۆبایلەکەت ڕووناکە.' },
+            bd: { insecure: 'GPS کارناکەت چونکی ئەڤ لاپەڕە ب https:// نەهاتیە ڤەکرن. لینکی ب https:// ڤەکە.',
+                  inapp: 'GPS ل ڤی بروزەرێ ناڤ ئەپی (Viber / Telegram / Facebook / WhatsApp) کارناکەت. لینکی ل Chrome ڤەکە.',
+                  frame: 'GPS ل ناڤ فریمێ دا کارناکەت. لاپەڕێ راستەوخۆ ل Chrome ڤەکە.',
+                  denied: 'ڕێپێدانا شوێنی هاتیە ڕەتکرن. ل Chrome: ئایکۆنا قفلێ ل تەنشت ناڤونیشانی ← Permissions ← Location ← Allow، پاشی دووبارە هەوڵبدە.',
+                  unavailable: 'شوێن بەردەست نینە. Location یا موبایلا خۆ ڤەکە (ژ لیستا سەری یان Settings)، پاشی دووبارە هەوڵبدە.',
+                  timeout: 'دەم ب دوماهی هات و شوێن نەهاتە دیتن. Location ڤەکە، بچە جهەکێ ڤەکری و دووبارە هەوڵبدە.',
+                  waiting: 'هێشتا شوێن نەهاتیە دیتن... پشتڕاست بە کو Location یا موبایلا تە ڤەکریە.' },
+            ar: { insecure: 'GPS لا يعمل لأن الصفحة غير مفتوحة عبر https://. افتح الرابط بـ https://.',
+                  inapp: 'GPS لا يعمل داخل متصفح التطبيقات (Viber / Telegram / Facebook / WhatsApp). افتح الرابط في Chrome.',
+                  frame: 'GPS لا يعمل داخل إطار. افتح الصفحة مباشرة في Chrome.',
+                  denied: 'تم رفض إذن الموقع. في Chrome: أيقونة القفل بجانب العنوان ← Permissions ← Location ← Allow ثم أعد المحاولة.',
+                  unavailable: 'الموقع غير متاح. فعّل خدمة الموقع (Location) في الهاتف ثم أعد المحاولة.',
+                  timeout: 'انتهت المهلة ولم يتم العثور على الموقع. فعّل الموقع وانتقل إلى مكان مفتوح ثم أعد المحاولة.',
+                  waiting: 'لم يتم العثور على الموقع بعد... تأكد أن خدمة الموقع مفعّلة في هاتفك.' },
+            en: { insecure: 'GPS does not work because this page is not opened over https://. Open the link with https://.',
+                  inapp: 'GPS does not work inside an in-app browser (Viber / Telegram / Facebook / WhatsApp). Open the link in Chrome.',
+                  frame: 'GPS does not work inside a frame. Open the page directly in Chrome.',
+                  denied: 'Location permission was denied. In Chrome: lock icon next to the address > Permissions > Location > Allow, then try again.',
+                  unavailable: 'Location is unavailable. Turn on Location on your phone, then try again.',
+                  timeout: 'Timed out without a position. Turn on Location, move to an open area and try again.',
+                  waiting: 'Still looking for your position... make sure Location is turned on in your phone.' }
+        };
+        const gpsMsg = (k) => (GPS_MSG[currentLang] || GPS_MSG.en)[k];
+        function gpsPreflight() {
+            if (window.isSecureContext === false) return gpsMsg('insecure');
+            try { if (window.top !== window.self) return gpsMsg('frame'); } catch (e) { return gpsMsg('frame'); }
+            if (/; wv\)|\bwv\b|FBAN|FBAV|FB_IAB|Instagram|Viber|Telegram|Snapchat|MicroMessenger|Line\//i.test(navigator.userAgent)) return gpsMsg('inapp');
+            return '';
+        }
+
         function requestGPS() {
             if (!navigator.geolocation) { gpsMessage(T().browserNoGps); return; }
+            const pre = gpsPreflight();
+            if (pre) { gpsMessage(pre); return; }
             stopGpsWatch();
             const session = ++gpsSession; updateGpsUI('connecting');
-            // Android fix: the old code tried the network fix, then GPS, one after another (each with a long
-            // timeout), so indoors / with "Google Location Accuracy" off it could wait minutes and show nothing.
-            // Now a cached fix, a network watch and a GPS watch all start at the same moment and the first
-            // one that answers wins; better fixes keep refining the result afterwards.
-            let first = true, rLat = null, rLon = null;
+            // A cached fix, a network watch and a GPS watch all start at the same moment and the first one that
+            // answers wins; better fixes keep refining the result afterwards.
+            let first = true, rLat = null, rLon = null, lastErr = 0, unavail = 0;
             const onPos = (pos) => {
                 if (session !== gpsSession) return;
                 const c = pos.coords, acc = c.accuracy || 99999, now = Date.now();
@@ -1738,21 +1777,28 @@ window.addEventListener('scroll',()=>{$('to-top').hidden=scrollY<650},{passive:t
             };
             const fail = () => {
                 if (session !== gpsSession || userLat !== null) return;
-                gpsOffline(); gpsMessage(T().gpsErrorAlert);
+                const k = lastErr === 2 ? 'unavailable' : 'timeout';
+                gpsOffline(); gpsMessage(gpsMsg(k));
             };
             const onErr = (err) => {
                 if (session !== gpsSession) return;
-                if (err && err.code === 1) { // permission denied
+                const code = err && err.code; if (code) lastErr = code;
+                if (code === 1) { // permission denied
                     const wasOnline = userLat !== null;
-                    gpsOffline(); if (!wasOnline) gpsMessage(T().gpsErrorAlert);
+                    gpsOffline(); if (!wasOnline) gpsMessage(gpsMsg('denied'));
+                    return;
                 }
-                // timeout / unavailable: ignore, the other sources are still trying
+                if (userLat !== null) return;
+                // location services switched off on the phone: every source says "unavailable", don't wait a minute
+                if (code === 2 && ++unavail >= 3) { fail(); }
             };
             // 1) instant answer from a cached position (any age up to 10 min)
             navigator.geolocation.getCurrentPosition(onPos, onErr, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
             // 2) network / Wi-Fi watch   3) GPS watch   (both at once)
             gpsWatchId = navigator.geolocation.watchPosition(onPos, onErr, { enableHighAccuracy: false, timeout: 30000, maximumAge: 60000 });
             gpsWatchId2 = navigator.geolocation.watchPosition(onPos, onErr, { enableHighAccuracy: true, timeout: 60000, maximumAge: 5000 });
+            // after 12 s with no position: tell the person what to check
+            setTimeout(() => { if (session === gpsSession && userLat === null) gpsMessage(gpsMsg('waiting')); }, 12000);
             // 4) last chance after 40 s: any old position the phone still remembers, otherwise show the error
             gpsGiveUp = setTimeout(() => {
                 if (session !== gpsSession || userLat !== null) return;
