@@ -1693,8 +1693,11 @@ window.addEventListener('scroll',()=>{$('to-top').hidden=scrollY<650},{passive:t
             ku: (km) => `شوێنەکە نزیکەیییە (ئەم ئامێرە GPSی نییە، ±${km} کم). بۆ ئەنجامی ورد مۆبایل بەکاربهێنە.`,
             bd: (km) => `جهێ نێزیکە (ئەڤ ئامێرە GPS نینە، ±${km} کم). بۆ ئەنجامێ ورد مۆبایلێ بکاربینە.`
         };
+        let gpsWatchId2 = null, gpsGiveUp = null;
         function stopGpsWatch() {
             if (gpsWatchId !== null) { try { navigator.geolocation.clearWatch(gpsWatchId); } catch (e) {} gpsWatchId = null; }
+            if (gpsWatchId2 !== null) { try { navigator.geolocation.clearWatch(gpsWatchId2); } catch (e) {} gpsWatchId2 = null; }
+            clearTimeout(gpsGiveUp); gpsGiveUp = null;
         }
         // GPS went offline (turned off / permission removed): drop the position and the highlight
         function gpsOffline() {
@@ -1708,19 +1711,23 @@ window.addEventListener('scroll',()=>{$('to-top').hidden=scrollY<650},{passive:t
             if (!navigator.geolocation) { gpsMessage(T().browserNoGps); return; }
             stopGpsWatch();
             const session = ++gpsSession; updateGpsUI('connecting');
-            // Phones: fast network fix first, then precise GPS. Laptops have no GPS chip, they only get a
-            // Wi-Fi/IP based fix, so we keep the best fix, show its accuracy, and retry before giving up.
-            let first = true, rLat = null, rLon = null, stage = 0, retried = false, retryPending = false;
+            // Android fix: the old code tried the network fix, then GPS, one after another (each with a long
+            // timeout), so indoors / with "Google Location Accuracy" off it could wait minutes and show nothing.
+            // Now a cached fix, a network watch and a GPS watch all start at the same moment and the first
+            // one that answers wins; better fixes keep refining the result afterwards.
+            let first = true, rLat = null, rLon = null;
             const onPos = (pos) => {
                 if (session !== gpsSession) return;
                 const c = pos.coords, acc = c.accuracy || 99999, now = Date.now();
-                // ignore a clearly worse fix (Wi-Fi/IP jumps on laptops) unless the last good one is old
+                // ignore a clearly worse fix (Wi-Fi/IP jumps) unless the last good one is old
                 if (!first && userAcc !== null && acc > userAcc * 2 && acc > 150 && now - lastFixAt < 30000) return;
                 userLat = c.latitude; userLon = c.longitude; userAcc = acc; lastFixAt = now;
+                clearTimeout(gpsGiveUp); gpsGiveUp = null;
                 if (first) {
                     first = false; isSortedByNearest = true; rLat = userLat; rLon = userLon;
                     updateGpsUI(); updateSortUI(); filterHubs();
-                    if (stage === 0) { stage = 1; startWatch(true); }
+                    // the list was re-sorted: jump to the top so the nearest hub is really on screen
+                    if (viewMode === 'list') { listScrollY = 0; window.scrollTo(0, 0); }
                 } else if (haversine(rLat, rLon, userLat, userLon) > 0.1) {
                     rLat = userLat; rLon = userLon; filterHubs();
                 }
@@ -1738,26 +1745,20 @@ window.addEventListener('scroll',()=>{$('to-top').hidden=scrollY<650},{passive:t
                 if (err && err.code === 1) { // permission denied
                     const wasOnline = userLat !== null;
                     gpsOffline(); if (!wasOnline) gpsMessage(T().gpsErrorAlert);
-                    return;
                 }
-                if (userLat !== null) return;                            // keep the last known position
-                if (stage === 0) { stage = 1; startWatch(true); return; } // network fix failed: try precise GPS
-                if (retryPending) return;
-                if (!retried) {                                          // last chance: slow, cached network fix
-                    retried = true; retryPending = true;
-                    navigator.geolocation.getCurrentPosition(onPos, () => { retryPending = false; fail(); },
-                        { enableHighAccuracy: false, timeout: 60000, maximumAge: 600000 });
-                    return;
-                }
-                fail();
+                // timeout / unavailable: ignore, the other sources are still trying
             };
-            function startWatch(high) {
-                if (gpsWatchId !== null) { try { navigator.geolocation.clearWatch(gpsWatchId); } catch (e) {} gpsWatchId = null; }
-                gpsWatchId = navigator.geolocation.watchPosition(onPos, onErr,
-                    high ? { enableHighAccuracy: true, timeout: 60000, maximumAge: 10000 }
-                         : { enableHighAccuracy: false, timeout: 20000, maximumAge: 120000 });
-            }
-            startWatch(false);
+            // 1) instant answer from a cached position (any age up to 10 min)
+            navigator.geolocation.getCurrentPosition(onPos, onErr, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
+            // 2) network / Wi-Fi watch   3) GPS watch   (both at once)
+            gpsWatchId = navigator.geolocation.watchPosition(onPos, onErr, { enableHighAccuracy: false, timeout: 30000, maximumAge: 60000 });
+            gpsWatchId2 = navigator.geolocation.watchPosition(onPos, onErr, { enableHighAccuracy: true, timeout: 60000, maximumAge: 5000 });
+            // 4) last chance after 40 s: any old position the phone still remembers, otherwise show the error
+            gpsGiveUp = setTimeout(() => {
+                if (session !== gpsSession || userLat !== null) return;
+                navigator.geolocation.getCurrentPosition(onPos, (e) => { onErr(e); fail(); },
+                    { enableHighAccuracy: false, timeout: 30000, maximumAge: 86400000 });
+            }, 40000);
         }
 
         // if the browser/phone location permission is switched off while the app is open
