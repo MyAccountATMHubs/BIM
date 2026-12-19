@@ -1749,6 +1749,38 @@ window.addEventListener('scroll',()=>{$('to-top').hidden=scrollY<650},{passive:t
             if (document.visibilityState === 'visible' && gpsRetryOnReturn && userLat === null && gpsWatchId === null) { gpsRetryOnReturn = false; requestGPS(); }
         });
 
+        // Last known position is kept on the phone so "Near me" can answer instantly (see requestGPS)
+        const GPS_CACHE_KEY = 'myaccount.lastpos.v1';
+        let gpsCacheSavedAt = 0;
+        function saveGpsCache(c) {
+            const now = Date.now();
+            if (now - gpsCacheSavedAt < 5000) return;
+            gpsCacheSavedAt = now;
+            try { localStorage.setItem(GPS_CACHE_KEY, JSON.stringify({ lat: c.latitude, lon: c.longitude, acc: c.accuracy || 0, t: now })); } catch (e) {}
+        }
+        function readGpsCache(maxAgeMs) {
+            try {
+                const o = JSON.parse(localStorage.getItem(GPS_CACHE_KEY));
+                if (o && isFinite(o.lat) && isFinite(o.lon) && Math.abs(o.lat) <= 90 && Math.abs(o.lon) <= 180 && Date.now() - o.t <= maxAgeMs) return o;
+            } catch (e) {}
+            return null;
+        }
+        // Warm-up: only when location is ALREADY allowed for this site (never shows a permission prompt by itself),
+        // take one quick low-power fix and keep it, so the next tap on "Near me" has a position ready.
+        function prewarmGps() {
+            try {
+                if (!navigator.geolocation || window.isSecureContext === false || userLat !== null || gpsWatchId !== null) return;
+                if (!(navigator.permissions && navigator.permissions.query)) return;
+                navigator.permissions.query({ name: 'geolocation' }).then((p) => {
+                    if (p.state !== 'granted' || userLat !== null || gpsWatchId !== null) return;
+                    navigator.geolocation.getCurrentPosition((pos) => { gpsCacheSavedAt = 0; saveGpsCache(pos.coords); }, () => {},
+                        { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
+                }).catch(() => {});
+            } catch (e) {}
+        }
+        prewarmGps();
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') prewarmGps(); });
+
         function requestGPS() {
             if (!navigator.geolocation) { gpsMessage(T().browserNoGps); return; }
             const m = GPS_MSG[currentLang] || GPS_MSG.en;
@@ -1760,17 +1792,23 @@ window.addEventListener('scroll',()=>{$('to-top').hidden=scrollY<650},{passive:t
             // Android phones (no Google services, cold start, indoors) the first GPS fix takes a minute or more.
             let first = true, rLat = null, rLon = null;
             const errs = {};
-            const onPos = (pos) => {
+            let gotReal = false, fromCache = false;   // fromCache: showing the saved position until the first real fix
+            const onPos = (pos, cached) => {
                 if (session !== gpsSession) return;
                 const c = pos.coords, acc = c.accuracy || 99999, now = Date.now();
                 // ignore a clearly worse fix (Wi-Fi/IP jumps on laptops) unless the last good one is old
-                if (!first && userAcc !== null && acc > userAcc * 2 && acc > 150 && now - lastFixAt < 30000) return;
-                userLat = c.latitude; userLon = c.longitude; userAcc = acc; lastFixAt = now;
+                if (!first && !fromCache && userAcc !== null && acc > userAcc * 2 && acc > 150 && now - lastFixAt < 30000) return;
+                userLat = c.latitude; userLon = c.longitude; userAcc = acc; lastFixAt = cached ? 0 : now;
+                if (!cached) {
+                    fromCache = false; saveGpsCache(c);
+                    if (!gotReal) {
+                        gotReal = true; clearTimeout(gpsHintT); clearTimeout(gpsDeadlineT);
+                        // first real fix is in: the quick watch is not needed any more, the precise one keeps going
+                        if (gpsWatchId2 !== null) { try { navigator.geolocation.clearWatch(gpsWatchId2); } catch (e) {} gpsWatchId2 = null; }
+                    }
+                }
                 if (first) {
                     first = false; isSortedByNearest = true; rLat = userLat; rLon = userLon;
-                    clearTimeout(gpsHintT); clearTimeout(gpsDeadlineT);
-                    // first fix is in: the quick watch is not needed any more, the precise one keeps going
-                    if (gpsWatchId2 !== null) { try { navigator.geolocation.clearWatch(gpsWatchId2); } catch (e) {} gpsWatchId2 = null; }
                     updateGpsUI(); updateSortUI(); filterHubs();
                 } else if (haversine(rLat, rLon, userLat, userLon) > 0.1) {
                     rLat = userLat; rLon = userLon; filterHubs();
@@ -1782,7 +1820,8 @@ window.addEventListener('scroll',()=>{$('to-top').hidden=scrollY<650},{passive:t
             };
             // give up with a message that says what is really wrong
             const giveUp = (code) => {
-                if (session !== gpsSession || userLat !== null) return;
+                if (session !== gpsSession || (userLat !== null && !fromCache)) return;
+                if (fromCache && code !== 2) return;            // saved position stays on screen while we keep waiting
                 pendingCenter = false; gpsOffline();
                 if (code === 2) { gpsRetryOnReturn = true; gpsMessage(m.off); }
                 else gpsMessage(IN_APP_BROWSER ? m.inapp : m.slow);
@@ -1792,10 +1831,10 @@ window.addEventListener('scroll',()=>{$('to-top').hidden=scrollY<650},{passive:t
                 const code = err && err.code;
                 if (code === 1) { // permission denied, or Location switched off on the phone
                     const wasOnline = userLat !== null;
-                    pendingCenter = false; gpsOffline(); if (!wasOnline) gpsMessage(m.denied);
+                    pendingCenter = false; gpsOffline(); if (!wasOnline || fromCache) gpsMessage(m.denied);
                     return;
                 }
-                if (userLat !== null) return;                    // keep the last known position
+                if (userLat !== null && !fromCache) return;      // keep the last known position
                 errs[which] = code;
                 // both requests say "position unavailable": Location is off on the phone, tell the user right away
                 if (errs.fast === 2 && errs.precise === 2) giveUp(2);
@@ -1803,10 +1842,14 @@ window.addEventListener('scroll',()=>{$('to-top').hidden=scrollY<650},{passive:t
             };
             const watch = (high, which) => navigator.geolocation.watchPosition(onPos, onErr(which),
                 high ? { enableHighAccuracy: true, timeout: 30000, maximumAge: 30000 }
-                     : { enableHighAccuracy: false, timeout: 15000, maximumAge: 120000 });
+                     : { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+            // Instant answer: a position saved in the last hour is shown straight away (and sorted by it);
+            // the real fix then replaces it within moments.
+            const saved = readGpsCache(60 * 60 * 1000);
+            if (saved) { fromCache = true; onPos({ coords: { latitude: saved.lat, longitude: saved.lon, accuracy: Math.max(saved.acc || 0, 100) } }, true); }
             try {
-                gpsWatchId = watch(true, 'precise');
                 gpsWatchId2 = watch(false, 'fast');
+                gpsWatchId = watch(true, 'precise');
             } catch (e) { giveUp(3); return; }
             // still nothing after a while: tell the user what to do while we keep waiting
             gpsHintT = setTimeout(() => { if (session === gpsSession && userLat === null) gpsMessage(IN_APP_BROWSER ? m.inapp : m.wait); }, 12000);
