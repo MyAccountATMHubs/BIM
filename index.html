@@ -2175,7 +2175,7 @@ function logo(code){
 }
 function card(h){
  const t=T(),w=W(),tone=statusTone(h.status);
- const name=clean(h.name), n=Math.max(+h.atm||0,h.banks.length);
+ const name=clean(h.name), n=h.banks.length; // ATMs = rooms that have a bank
  const city=h.city===h.gov||h.city==='Sulaymaniyah'&&h.gov==='Suli'?t[GOV_KEYS[h.gov]]:h.city;
  const dist=h.dist!=null?'<bdi class="distance">'+h.dist.toFixed(1)+' '+t.km+'</bdi>':'';
  // one name per ATM, in the same left-to-right order as the picture and the Excel columns
@@ -2188,7 +2188,7 @@ const banks=byRoom(h).map(code=>'<div class="bank-name'+(selectedBank===code?' m
     <button type="button" class="save" aria-label="${on?w.remove:w.save} · ${h.id}" aria-pressed="${on}" onclick="toggleSaved(${h.id},this)">${icon('bookmark')}</button>
    </div>
    <h2><bdi>${name}</bdi></h2>
-   <div class="facts">${city?icon('pin')+'<bdi>'+clean(city)+'</bdi>':''}${dist}${n?'<span>'+n+' '+(n===1&&currentLang==='en'?'ATM':w.atm)+'</span>':''}</div>
+   <div class="facts">${city?icon('pin')+'<bdi>'+clean(city)+'</bdi>':''}${dist}<span>${n} ${n===1&&currentLang==='en'?'ATM':w.atm}</span></div>
    ${k3(h)}<div class="banks">${banks}</div>
    <div class="actions">
      ${h.lat!=null&&h.lon!=null||h.link?'<a class="directions" href="'+escHtml(dirUrl(h))+'" target="_blank" rel="noopener noreferrer">'+icon('nav')+t.mapBtn+'</a>':''}
