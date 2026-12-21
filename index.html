@@ -426,6 +426,14 @@ document.addEventListener('keydown',function(e){
 const ROOMS={"1":"CIB,NBI","2":"CIB,RT,NBI","3":"CIB,CIB,RT,BBAC","4":"CIB,CIB,RT","5":"CIB,CIB,RT","6":"CIB,CIB,RT","7":"CIB,CIB,RT,BOB,NBI","8":"CIB,CIB,NBI","9":"CIB,CIB,RT","10":"CIB,CIB,RT","11":"CIB,CIB,BOB,NBI","12":"CIB,CIB,RT","13":"CIB,CIB,RT","14":"CIB,CIB,RT","15":"CIB,CIB","16":"CIB,NBI","17":"CIB,CIB,RT","18":"CIB,RT,BBAC","19":"CIB,CIB,RT","20":"CIB,CIB,RT","21":"CIB,CIB","22":"CIB,CIB,RT","23":"CIB,CIB","24":"CIB,CIB,RT","25":"CIB,CIB,RT","26":"CIB,CIB,RT,NBI","27":"RT","28":"CIB,CIB,RT,NBI","29":"CIB,CIB","30":"CIB,CIB","31":"CIB,CIB,RT,NBI","32":"CIB,CIB,RT","33":"CIB,CIB,CIB,RT,NBI","34":"CIB,CIB,RT","35":"CIB,CIB,RT","36":"CIB,CIB,RT,NBI","37":"CIB,CIB,RT,NBI","38":"CIB,CIB,RT,NBI","39":"CIB,CIB,RT,NBI","40":"CIB,CIB,RT","41":"CIB,CIB,RT","42":"CIB,CIB,RT","43":"CIB,CIB,RT,NBI","44":"CIB,CIB,CIB,RT,NBI","45":"CIB,CIB,RT,NBI","46":"CIB,CIB,CIB,RT","47":"CIB,CIB","48":"CIB,CIB,CIB,RT","49":"CIB,CIB,NBI","50":"CIB,CIB,RT,NBI","51":"CIB,CIB,RT,NBI","52":"CIB,CIB","53":"CIB,CIB,NBI","54":"CIB,CIB,RT","55":"CIB,CIB","56":"CIB,CIB","57":"CIB,CIB,CIB,RT,NBI","58":"CIB,CIB,BBAC","59":"CIB,CIB,RT","60":"CIB,CIB,RT,NBI","61":"CIB,CIB,RT,NBI","62":"CIB,CIB","63":"CIB,RT","64":"CIB,CIB,RT","65":"CIB,CIB,RT","66":"CIB,CIB,RT,NBI","67":"NBI,CIB,CIB","68":"CIB,CIB,RT","69":"CIB,CIB,RT,NBI","70":"CIB,CIB,RT","71":"CIB,CIB","72":"CIB","73":"CIB,CIB,RT,NBI","74":"CIB,CIB","75":"CIB,CIB","76":"CIB,NBI,RT,RT,RT","77":"RT","78":"NBI,RT,RT,RT","79":"CIB,NBI,RT","80":"BOB,RT,RT","81":"CIB,RT","82":"CIB,NBI,RT,RT","83":"CIB,NBI,RT,RT","84":"RT,RT","85":"BOB,CIB,NBI,RT,RT","86":"RT","87":"NBI,RT","88":"CIB,NBI,RT,RT","89":"RT,RT","90":"RT,RT,RT","91":"CIB,NBI,RT,RT","92":"RT","93":"RT","94":"RT,RT,RT","95":"NBI,RT,RT","96":"CIB,IIB,RT","97":"CIB,NBI,RT,RT","98":"BOB,CIB,NBI,RT","99":"CIB,RT,RT,RT","100":"CIB,IIB,NBI,RT,RT,RT","101":"RT,RT","102":"BOB,IDB","103":"RT,TBI,NBI","104":"BOB,TBI","105":"RT,NBI,BOB","106":"RT,BOB","107":"RT","108":"NBI,IDB","109":"NBI,BOB,IDB","110":"NBI,IDB","111":"NBI,IDB","112":"RT,IIB,IDB","113":"RT,IDB","114":"BOB","115":"NBI,IDB","116":"RT,BOB","117":"NBI,BOB,IDB","118":"RT,IIB,BOB","119":"RT,IIB,BOB","120":"RT,IIB,BOB","121":"BBAC","122":"RT,IIB,IDB","123":"RT,BOB,IDB","124":"IIB,BOB,IDB","125":"RT,BOB","126":"RT,BOB","127":"IIB,BOB,IDB","128":"RT,BOB,IDB","129":"RT,BOB,IDB","130":"RT,IIB,IDB","131":"RT,BOB","132":"IIB,IDB","133":"IIB,IDB","134":"RT,IIB,BOB","135":"RT,IIB,IDB","136":"IIB,BOB","137":"RT","138":"RT,NBI,IDB","139":"IIB,IDB","140":"IIB,IDB","141":"RT,IIB","142":"RT,IIB","143":"RT,IIB","144":"RT,IIB","145":"RT,IIB","146":"RT,BOB","147":"IIB,IDB","148":"RT,TBI,IIB","149":"RT,TBI,NBI","150":"RT,TBI,NBI","151":"NBI,TBI","152":"RT,TBI,NBI","153":"RT,TBI,NBI","154":"RT,TBI,NBI","155":"IIB,TBI","156":"RT,TBI","157":"RT,TBI,NBI","158":"RT,NBI,TBI","159":"RT,TBI,NBI","160":"RT,TBI","161":"RT,TBI,NBI","162":"RT,NBI","163":"RT","164":"RT","165":"RT,NBI","166":"RT","167":"RT,NBI","168":"RT","169":"RT,NBI","170":"RT","171":"RT,TBI","172":"RT,NBI","173":"RT,NBI,NBI","174":"RT,NBI,NBI","175":"RT","176":"RT","177":"RT","178":"RT,NBI","179":"RT","180":"RT,IIB","181":"RT,NBI","182":"IIB","183":"NBI,IIB","184":"NBI,IIB,IIB","185":"IIB,NBI","186":"IIB,NBI","187":"NBI","188":"IIB,NBI","189":"IIB,NBI","190":"IIB,NBI","191":"IIB,NBI","192":"IIB,NBI","193":"IIB,NBI","194":"IIB,NBI","195":"IIB,NBI","196":"IIB,NBI","197":"IIB,NBI","205":"TBI,TBI,TBI","206":"TBI,TBI","207":"TBI,TBI","208":"RT,NBI","209":"RT,NBI,BBAC","210":"RT,NBI","211":"RT,IIB,NBI","212":"RT,BOB","213":"NBI,IIB","214":"IIB,BOB","215":"IIB,BOB","216":"BBAC,IIB","217":"RT,IIB","218":"RT,NBI","219":"NBI,IIB","220":"CIB,NBI","222":"CIB,RT","223":"CIB,NBI,IIB","224":"RT,IIB","225":"RT,NBI","226":"NBI,IIB","227":"CIB,RT,IIB","228":"NBI,IIB","229":"CIB,IIB","230":"NBI,IIB","231":"NBI,IIB","232":"RT,IIB","233":"CIB,NBI,IIB","234":"CIB,NBI","235":"NBI,IIB","236":"RT,IIB","237":"CIB,IIB","238":"RT,NBI","239":"RT,NBI","240":"NBI,IIB","241":"NBI,IIB","242":"RT,IIB","243":"NBI,IIB","244":"NBI,IIB","245":"RT,NBI,IIB","246":"NBI,IIB","248":"NBI,IIB","249":"RT,NBI,IIB","250":"CIB,NBI,IIB","251":"RT,NBI","252":"CIB,IIB","253":"CIB","254":"RT,NBI,IIB","255":"RT","256":"RT,IIB","257":"CIB,NBI","258":"IIB","259":"RT,NBI","260":"RT,IIB","261":"NBI,IIB","262":"RT,NBI","263":"NBI,IIB","264":"RT,IIB","265":"CIB,NBI","266":"RT,NBI","267":"CIB,IIB","268":"CIB,IIB","269":"RT,IIB","270":"NBI,IIB","271":"RT,NBI","272":"NBI,IIB","273":"RT,IIB","274":"NBI,IIB","275":"RT,IIB","276":"NBI,IIB","277":"RT,NBI","278":"NBI,IIB","279":"RT,IIB","280":"RT,NBI","281":"NBI,IIB","282":"RT,IIB","283":"RT,NBI","284":"RT,IIB","285":"RT,IIB","286":"NBI,IIB","287":"NBI,IIB","288":"RT,IIB","289":"NBI,IIB","290":"NBI,IIB","292":"RT,NBI","293":"NBI,IIB","294":"RT,NBI","295":"RT,NBI,IIB","296":"RT,NBI","297":"RT,IIB","298":"RT,IIB,NBI","299":"RT,NBI","300":"RT,IIB","301":"NBI,IIB","302":"NBI,IIB","303":"RT,NBI,IIB","304":"RT,IIB","305":"NBI,IIB","306":"NBI,IIB","307":"RT,IIB","308":"NBI,IIB","309":"RT,NBI,IIB","311":"NBI,IIB","312":"RT,IIB","313":"RT,NBI","314":"RT,NBI","315":"NBI,IIB","317":"NBI,IIB","318":"RT,NBI,IIB","319":"RT,NBI","320":"CIB,IIB,IIB"};
 // if a hub's banks were changed after the file was made, its stored order is kept
 window.byRoom=h=>{const r=(ROOMS[h.id]||'').split(',');return [...r].sort().join()===[...h.banks].sort().join()?r:[...h.banks]};
+// room slots of the cabinet: a removed bank leaves its room empty ('') in the same place
+window.roomsOf=h=>{const b=(window.HUB_BASE||[]).find(x=>x.id===h.id),left=[...h.banks];
+ const s=(b?byRoom(b):h.rawBanks||byRoom(h)).map(c=>{const i=left.indexOf(c);if(i<0)return '';left.splice(i,1);return c});
+ left.forEach(c=>{const j=s.indexOf('');if(j<0)s.push(c);else s[j]=c});
+ const n=Math.max(+h.atm||0,h.banks.length,1);
+ while(s.length<n)s.push('');
+ while(s.length>n&&s.includes(''))s.splice(s.lastIndexOf(''),1);
+ return s};
 window.byKu=(a,b)=>{const k=['RT','IIB','TBI','BOB','BBAC','IDB','CIB','NBI'],r=c=>(k.indexOf(c)+1)||99;return r(a)-r(b)};
 </script>
 </head><body>
@@ -2038,7 +2046,7 @@ function kiosk(codes,solar){
   box(.96,.9,.2,m.cream,0,.6,.1,w);box(.11,1.2,.24,m.cream,-.425,1.65,.12,w);box(.11,1.2,.24,m.cream,.425,1.65,.12,w);box(.96,.27,.25,m.cream,0,2.11,.125,w);
   box(.75,1.2,.04,m.wall,0,1.65,.02,w);
   // bank logo on the header
-  box(.5,.23,.012,m.silver,0,2.12,.252,w);flat(lg(code),.46,.21,0,2.12,.26);
+  box(.5,.23,.012,m.silver,0,2.12,.252,w);if(code)flat(lg(code),.46,.21,0,2.12,.26);
   // ceiling lamp and two vent grilles
   cyl(.028,.02,m.silver,0,1.93,.05);cyl(.019,.03,m.lamp,0,1.93,.05);[-.22,.22].forEach(x=>{for(let i=0;i<4;i++)box(.11,.006,.012,m.black,x,1.91+i*.013,.045,w)});
   // black fascia and screen
@@ -2123,7 +2131,7 @@ async function run(){if(busy||!q.length)return;busy=1;
    btn.firstChild.src=u;btn.classList.add('on');await new Promise(r=>setTimeout(r))}
  }catch(e){}
  busy=0;if(next()>=0&&mats)run()}
-function hydrate(){const pr=[];document.querySelectorAll('.k3:not([data-d])').forEach(b=>{b.dataset.d=1;const h=hubsData.find(x=>String(x.id)===b.dataset.k3);if(!h||!h.banks.length)return;const codes=byRoom(h).slice(0,8),sol=SOLAR.has(+h.id),key=keyOf(codes,sol);
+function hydrate(){const pr=[];document.querySelectorAll('.k3:not([data-d])').forEach(b=>{b.dataset.d=1;const h=hubsData.find(x=>String(x.id)===b.dataset.k3);if(!h)return;const codes=roomsOf(h).slice(0,8),sol=SOLAR.has(+h.id),key=keyOf(codes,sol);
  const ready=cache.get(key)||pre3(key);if(ready){b.firstChild.src=ready;b.classList.add('on');return}
  b.classList.add('w');const it=[b,codes,sol];q.push(it);
  pr.push(idbGet(key).then(bl=>{if(!bl)return;const i=q.indexOf(it);if(i<0)return;q.splice(i,1);let u=cache.get(key);if(!u){u=URL.createObjectURL(bl);cache.set(key,u)}b.firstChild.src=u;b.classList.add('on')}))});
@@ -2146,14 +2154,14 @@ function mkView(){V=document.createElement('div');V.id='k3v';V.innerHTML='<div c
  const up=e=>{P.delete(e.pointerId);pd=0};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
  cv.addEventListener('wheel',e=>{e.preventDefault();zm=zc(zm*(1+e.deltaY*.001))},{passive:false})}
 async function openK3(id){const h=hubsData.find(x=>String(x.id)===String(id));if(!h)return;
- try{await load();init();const codes=byRoom(h).slice(0,8);await pre(codes);if(!V)mkView();
+ try{await load();init();const codes=roomsOf(h).slice(0,8);await pre(codes);if(!V)mkView();
   V.querySelector('h2').textContent=unEsc(h.name);V.classList.add('open');auto=0;th=0;ph=Math.PI/2;zm=1;
   if(vk){vs.remove(vk);free(vk)}vk=kiosk(codes,SOLAR.has(+h.id));vs.add(vk);cancelAnimationFrame(vraf);vraf=requestAnimationFrame(vloop)}catch(e){}}
 function closeK3(){if(!V)return;V.classList.remove('open');cancelAnimationFrame(vraf)}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.k3');if(b)openK3(b.dataset.k3)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&V&&V.classList.contains('open'))closeK3()});
 return h=>{
- if(!h.banks||!h.banks.length)return '';
+ if(!h.banks)return '';
  if(!obs){const box=document.getElementById('hubs-container');if(box){obs=new MutationObserver(hydrate);obs.observe(box,{childList:true})}}
  setTimeout(hydrate,0);
  return '<button type="button" class="k3" data-k3="'+h.id+'" aria-label="3D · '+h.id+'"><img alt="" draggable="false"></button>'}
@@ -2477,6 +2485,7 @@ function showOnMap(id){setView('map',id)}
   const ON = !!(CLOUD.dbUrl && CLOUD.apiKey);
   const DB = CLOUD.dbUrl.replace(/\/+$/, '');
   const BASE_HUBS = hubsData.slice();
+  window.HUB_BASE = BASE_HUBS;
   const BASE_INFO = BANK_INFO.map(b => ({ ...b }));
   const BASE_NAMES = { ...BANK_NAMES };
   let remote = { hubs: {}, banks: {} }, lastApplied = false, admDirty = false, pullErr = 0, syncWarn = false;
@@ -2505,7 +2514,7 @@ function showOnMap(id){setView('map',id)}
       else if (v.name && isFinite(Number(v.lat)) && isFinite(Number(v.lon))) m.set(id, cleanHub(id, v));
     });
     const gone = new Set(Object.entries(remote.banks || {}).filter(([, v]) => v && v.deleted).map(([c]) => c));
-    hubsData = [...m.values()].map(h => { if (!(gone.size && h.banks.some(b => gone.has(b)))) return h; const nb = h.banks.filter(b => !gone.has(b)), rm = h.banks.length - nb.length; return { ...h, banks: nb, atm: Math.max(nb.length, (Number(h.atm) || 0) - rm, 1) }; }).sort((a, b) => a.id - b.id);
+    hubsData = [...m.values()].map(h => { if (!(gone.size && h.banks.some(b => gone.has(b)))) return h; return { ...h, rawBanks: byRoom(h), banks: h.banks.filter(b => !gone.has(b)) }; }).sort((a, b) => a.id - b.id);
     const bi = new Map(BASE_INFO.map(b => [b.code, b]));
     Object.keys(BANK_NAMES).forEach(k => delete BANK_NAMES[k]);
     Object.assign(BANK_NAMES, BASE_NAMES);
@@ -2813,8 +2822,7 @@ function showOnMap(id){setView('map',id)}
     if (!id || !name || !latS || !lonS || !isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return warn(A('needHub'));
     const banks = v('h-banks').split(/[,\s]+/).map(b => b.toUpperCase().replace(/[^A-Z0-9]/g, '')).filter(Boolean);
     const orig = editing && editing.type === 'hub' ? editing.data : null, fa = Number(v('h-atm')) || 0;
-    const removed = orig ? vals(orig.banks).length - banks.length : 0;
-    const atmN = orig && fa === Number(orig.atm) && removed > 0 ? Math.max(banks.length, fa - removed, 1) : (fa || banks.length || 1);
+    const atmN = fa || (orig && Number(orig.atm)) || banks.length || 1;
     const hub = { name, gov: v('h-gov'), city: v('h-city').trim(), loc: v('h-loc') || 'City Center', atm: atmN, status: v('h-st'), lat, lon, link: v('h-link').trim() || `https://www.google.com/maps?q=${lat},${lon}`, banks };
     undo = null; editing = null; run(() => write('hubs/' + id, hub), A('hubSaved'));
   };
