@@ -2511,7 +2511,7 @@ function showOnMap(id){setView('map',id)}
     Object.entries(remote.hubs || {}).forEach(([k, v]) => {
       if (!v) return; const id = Number(k);
       if (v.deleted) m.delete(id);
-      else if (v.name && isFinite(Number(v.lat)) && isFinite(Number(v.lon))) m.set(id, cleanHub(id, v));
+      else if (v.name && isFinite(Number(v.lat)) && isFinite(Number(v.lon))) { const h = cleanHub(id, v), b = m.get(id); if (b && h.banks.length < b.banks.length) h.atm = Math.max(h.atm, b.atm); m.set(id, h); } // removing a bank name never removes a room
     });
     const gone = new Set(Object.entries(remote.banks || {}).filter(([, v]) => v && v.deleted).map(([c]) => c));
     hubsData = [...m.values()].map(h => { if (!(gone.size && h.banks.some(b => gone.has(b)))) return h; return { ...h, rawBanks: byRoom(h), banks: h.banks.filter(b => !gone.has(b)) }; }).sort((a, b) => a.id - b.id);
